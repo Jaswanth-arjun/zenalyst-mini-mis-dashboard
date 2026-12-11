@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.db
+output/
+output2/
+*.compiled.json
+.pytest_cache/
+.freebuff/
+
+# Do not share assignment PDF or data pack
+Zenalyst_Take-home_Mini_MIS_Dashboard.pdf
+sap_invoices.csv
+tally_vouchers.csv
+bank_statement.csv
+opening_balances.json
+answer_key_july/
+bonus/
