@@ -3,6 +3,7 @@ __pycache__/
 *.db
 output/
 output2/
+test_rules_out/
 *.compiled.json
 .pytest_cache/
 .freebuff/
