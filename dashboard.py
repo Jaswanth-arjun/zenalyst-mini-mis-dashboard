@@ -29,6 +29,25 @@ AXIS_CRORE = (
     "format(datum.value / 100000, '.0f') + ' L')"
 )
 
+# --------------------------------------------------------------------------
+# Streamlit version shim: width="stretch" needs Streamlit >= 1.49.
+# Older releases take use_container_width=True instead.
+# --------------------------------------------------------------------------
+
+_VERSION = tuple(int(part) for part in st.__version__.split(".")[:2] if part.isdigit())
+_STRETCH = {"width": "stretch"} if _VERSION >= (1, 49) else {"use_container_width": True}
+
+
+def show_chart(chart) -> None:
+    """Full-width Altair chart on old and new Streamlit."""
+    st.altair_chart(chart, **_STRETCH)
+
+
+def show_table(data, **kwargs) -> None:
+    """Full-width dataframe on old and new Streamlit."""
+    st.dataframe(data, **_STRETCH, **kwargs)
+
+
 st.set_page_config(page_title="Mini MIS Dashboard", layout="wide")
 
 # --------------------------------------------------------------------------
@@ -133,18 +152,29 @@ st.markdown(
     .kpi-delta.bad {{ color: {RED}; }}
     .kpi-small .kpi-value {{ font-size: 1.15rem; }}
 
-    /* Keep multi-select filters a fixed height; scroll the chips inside. */
+    /* Keep multi-select filters a fixed height; scroll the chips inside.
+       Newer Streamlit names the chip box stMultiSelectTagsContainer;
+       older versions have no name, so match any box that holds chips. */
+    div[data-testid="stMultiSelect"] div:has(> span[data-baseweb="tag"]),
     [data-testid="stMultiSelectTagsContainer"] {{
-        min-height: 4.45rem; max-height: 4.45rem;
+        min-height: 5rem; max-height: 5rem; height: 5rem;
         overflow-y: auto; overflow-x: hidden;
         scrollbar-width: thin; scrollbar-color: #B9C7BF transparent;
-        padding-right: 2px;
+        padding: 2px 2px 2px 0;
+        align-content: flex-start;
     }}
+    div[data-testid="stMultiSelect"] div:has(> span[data-baseweb="tag"])::-webkit-scrollbar,
     [data-testid="stMultiSelectTagsContainer"]::-webkit-scrollbar {{ width: 8px; }}
+    div[data-testid="stMultiSelect"] div:has(> span[data-baseweb="tag"])::-webkit-scrollbar-thumb,
     [data-testid="stMultiSelectTagsContainer"]::-webkit-scrollbar-thumb {{
         background: #C7D3CB; border-radius: 8px;
     }}
+    div[data-testid="stMultiSelect"] div:has(> span[data-baseweb="tag"])::-webkit-scrollbar-track,
     [data-testid="stMultiSelectTagsContainer"]::-webkit-scrollbar-track {{ background: transparent; }}
+
+    /* Filter row: every filter box keeps the same height, even when empty. */
+    div[data-testid="stHorizontalBlock"] div[data-testid="stMultiSelect"] div[data-baseweb="select"] {{ min-height: 5rem; }}
+    div[data-testid="stHorizontalBlock"] div[data-testid="stTextInput"] div[data-baseweb="input"] {{ min-height: 5rem; }}
 
     div[data-testid="stTabs"] button p {{ font-size: 0.9rem; font-weight: 550; }}
     div[data-testid="stDataFrame"] {{ border: 1px solid {BORDER}; border-radius: 8px; }}
@@ -362,12 +392,12 @@ with tab_overview:
             .configure_view(strokeOpacity=0)
             .configure_axis(grid=True, gridColor="#EEF2EF", domain=False, tickColor="#D7E0DA")
         )
-        st.altair_chart(chart, width="stretch")
+        show_chart(chart)
 
         table = trend.copy()
         for col in ["Revenue", "Expenses", "Net Cash Flow"]:
             table[col] = table[col].map(rupee)
-        st.dataframe(table, hide_index=True, width="stretch")
+        show_table(table, hide_index=True)
         st.caption("Bars: Revenue and Expenses (net). Line: Net Cash Flow.")
 
     with right:
@@ -398,13 +428,12 @@ with tab_overview:
                 .properties(height=290)
                 .configure_view(strokeOpacity=0)
             )
-            st.altair_chart(chart, width="stretch")
+            show_chart(chart)
             table = vendors[["vendor", "net_amount"]].copy()
             table["net_amount"] = table["net_amount"].map(rupee)
-            st.dataframe(
+            show_table(
                 table.rename(columns={"vendor": "Vendor", "net_amount": "Net Amount"}),
                 hide_index=True,
-                width="stretch",
             )
 
 # --------------------------------------------------------------------------
@@ -462,7 +491,7 @@ with tab_exceptions:
             view = view[mask]
 
         st.caption(f"Showing {len(view):,} of {len(exceptions):,} exception rows")
-        st.dataframe(
+        show_table(
             view.rename(
                 columns={
                     "source": "Source",
@@ -472,7 +501,6 @@ with tab_exceptions:
                 }
             ),
             hide_index=True,
-            width="stretch",
         )
 
 # --------------------------------------------------------------------------
@@ -536,7 +564,7 @@ with tab_recon:
                 "reason": "Reason",
             }
         )
-        st.dataframe(display, hide_index=True, width="stretch")
+        show_table(display, hide_index=True)
 
 # --------------------------------------------------------------------------
 # Tab 4: Standard Records (bonus)
@@ -573,12 +601,12 @@ with tab_standard:
                 .properties(height=max(220, 30 * len(category_counts)))
                 .configure_view(strokeOpacity=0)
             )
-            st.altair_chart(chart, width="stretch")
+            show_chart(chart)
         with right:
             table = category_counts.rename(
                 columns={"category": "Category", "records": "Records"}
             )
-            st.dataframe(table, hide_index=True, width="stretch")
+            show_table(table, hide_index=True)
             st.caption(f"{len(records):,} standard records in this run")
 
         section_label("Filter standard records")
@@ -609,7 +637,7 @@ with tab_standard:
             view = view[view["flags"].fillna("").isin(picked_flags)]
 
         st.caption(f"Showing {len(view):,} of {len(records):,} records")
-        st.dataframe(
+        show_table(
             view.rename(
                 columns={
                     "source": "Source",
@@ -624,5 +652,4 @@ with tab_standard:
                 }
             ),
             hide_index=True,
-            width="stretch",
         )

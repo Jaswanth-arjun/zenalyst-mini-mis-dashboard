@@ -7,6 +7,7 @@ test_rules_out/
 *.compiled.json
 .pytest_cache/
 .freebuff/
+.cloud-attachments/
 
 # Do not share assignment PDF or data pack
 Zenalyst_Take-home_Mini_MIS_Dashboard.pdf
